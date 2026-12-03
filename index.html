@@ -11,8 +11,9 @@
     <header class="header">
         <a class="logo" href="index.html">🐾 KOTOST</a>
 
-        <div id="accountNav">
-            <span class="account-label">ACCOUNT</span>
+        <div id="headerAuth" class="auth-buttons">
+            <a href="login.html" class="button secondary">Войти</a>
+            <a href="register.html" class="button primary">Регистрация</a>
         </div>
     </header>
 
@@ -23,23 +24,27 @@
 
         <p>Единая учётная запись для проектов Котость.</p>
 
-        <div class="actions" id="authButtons">
+        <div id="heroActions" class="actions">
             <a href="register.html" class="button primary">
                 Создать аккаунт
             </a>
-
             <a href="login.html" class="button secondary">
                 Войти
             </a>
         </div>
 
-        <div id="loggedIn" hidden>
-            <p>Ты вошёл в Kotost Account!</p>
+        <div id="accountInfo" hidden>
+            <p>Ты вошёл в Kotost Account.</p>
+            <h2 id="welcomeUsername"></h2>
+            <a href="profile.html" class="button secondary">
+                Мой профиль
+            </a>
         </div>
     </main>
 
     <footer>
-        KOTOST ACCOUNT · 2026
+        <div id="footerAuth"></div>
+        <p>KOTOST ACCOUNT · 2026</p>
     </footer>
 
     <script src="js/auth.js"></script>
