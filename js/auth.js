@@ -13,13 +13,10 @@ function saveSession(data, username) {
         localStorage.setItem("kotost_refresh_token", data.refresh_token);
     }
 
-    const accountName =
-        data.user?.username ||
-        data.username ||
-        username;
+    const savedUsername = data.user?.username || username;
 
-    if (accountName) {
-        localStorage.setItem("kotost_username", accountName);
+    if (savedUsername) {
+        localStorage.setItem("kotost_username", savedUsername);
     }
 }
 
@@ -40,9 +37,7 @@ async function authRequest(action, username, password) {
     const data = await response.json();
 
     if (!response.ok || data.error) {
-        throw new Error(
-            data.error || data.message || "Ошибка авторизации"
-        );
+        throw new Error(data.error || data.message || "Ошибка авторизации");
     }
 
     return data;
@@ -59,62 +54,91 @@ function showMessage(text, success = false) {
         : "message error";
 }
 
-// Отображение аккаунта в шапке
-function updateAccountUI() {
-    const accountNav = document.getElementById("accountNav");
-    const authButtons = document.getElementById("authButtons");
-    const loggedIn = document.getElementById("loggedIn");
+// Создание кнопки
+function createButton(text, href, className) {
+    const element = document.createElement("a");
+    element.textContent = text;
+    element.href = href;
+    element.className = className;
 
-    const username = localStorage.getItem("kotost_username");
+    return element;
+}
+
+// Обновление интерфейса аккаунта
+function updateAuthUI() {
     const token = localStorage.getItem("kotost_access_token");
+    const username = localStorage.getItem("kotost_username");
 
-    if (accountNav) {
-        accountNav.replaceChildren();
+    const loggedIn = Boolean(token && username);
 
-        if (username && token) {
-            const container = document.createElement("div");
-            container.className = "account-controls";
+    const headerAuth = document.getElementById("headerAuth");
+    const heroActions = document.getElementById("heroActions");
+    const footerAuth = document.getElementById("footerAuth");
+    const accountInfo = document.getElementById("accountInfo");
+    const welcomeUsername = document.getElementById("welcomeUsername");
 
+    if (headerAuth) {
+        headerAuth.replaceChildren();
+
+        if (loggedIn) {
             const name = document.createElement("span");
-            name.className = "account-label";
             name.textContent = username;
+            name.className = "account-name";
 
-            const logout = document.createElement("button");
-            logout.className = "button secondary";
-            logout.textContent = "Выйти";
+            const logout = createButton(
+                "Выйти",
+                "#",
+                "button secondary"
+            );
 
             logout.addEventListener("click", logoutAccount);
 
-            container.append(name, logout);
-            accountNav.appendChild(container);
+            headerAuth.append(name, logout);
         } else {
-            const label = document.createElement("span");
-            label.className = "account-label";
-            label.textContent = "ACCOUNT";
-            accountNav.appendChild(label);
+            headerAuth.append(
+                createButton("Войти", "login.html", "button secondary"),
+                createButton("Регистрация", "register.html", "button primary")
+            );
         }
     }
 
-    if (authButtons) {
-        authButtons.hidden = !!(username && token);
+    if (heroActions) {
+        heroActions.hidden = loggedIn;
     }
 
-    if (loggedIn) {
-        loggedIn.hidden = !(username && token);
+    if (accountInfo) {
+        accountInfo.hidden = !loggedIn;
+    }
+
+    if (welcomeUsername && loggedIn) {
+        welcomeUsername.textContent = username;
+    }
+
+    if (footerAuth) {
+        footerAuth.replaceChildren();
+
+        if (loggedIn) {
+            const logout = createButton("Выйти из аккаунта", "#", "button secondary");
+            logout.addEventListener("click", logoutAccount);
+            footerAuth.append(logout);
+        } else {
+            footerAuth.append(
+                createButton("Войти", "login.html", "button secondary"),
+                createButton("Регистрация", "register.html", "button primary")
+            );
+        }
     }
 }
 
 // Выход из аккаунта
-function logoutAccount() {
+function logoutAccount(event) {
+    event.preventDefault();
+
     localStorage.removeItem("kotost_access_token");
     localStorage.removeItem("kotost_refresh_token");
     localStorage.removeItem("kotost_username");
 
-    updateAccountUI();
-
-    if (window.location.pathname.endsWith("/profile.html")) {
-        window.location.href = "index.html";
-    }
+    window.location.href = "index.html";
 }
 
 // ВХОД
@@ -124,11 +148,8 @@ if (loginForm) {
     loginForm.addEventListener("submit", async (event) => {
         event.preventDefault();
 
-        const username =
-            document.getElementById("username").value.trim();
-
-        const password =
-            document.getElementById("password").value;
+        const username = document.getElementById("username").value.trim();
+        const password = document.getElementById("password").value;
 
         const button = loginForm.querySelector("button");
         button.disabled = true;
@@ -163,12 +184,8 @@ if (registerForm) {
     registerForm.addEventListener("submit", async (event) => {
         event.preventDefault();
 
-        const username =
-            document.getElementById("username").value.trim();
-
-        const password =
-            document.getElementById("password").value;
-
+        const username = document.getElementById("username").value.trim();
+        const password = document.getElementById("password").value;
         const confirmPassword =
             document.getElementById("confirmPassword").value;
 
@@ -192,15 +209,10 @@ if (registerForm) {
         button.disabled = true;
 
         try {
-            const data = await authRequest(
-                "register",
-                username,
-                password
-            );
+            const data = await authRequest("register", username, password);
 
             if (data.access_token) {
                 saveSession(data, username);
-
                 showMessage("Аккаунт создан!", true);
 
                 setTimeout(() => {
@@ -222,5 +234,5 @@ if (registerForm) {
     });
 }
 
-// Запуск при открытии страницы
-updateAccountUI();
+// Первоначальное обновление интерфейса
+updateAuthUI();
