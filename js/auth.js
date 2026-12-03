@@ -1,238 +1,379 @@
-
-const AUTH_URL =
+const KOTOST_AUTH_URL =
     "https://mrxxueoqdrqtbslrsbjw.supabase.co/functions/v1/kotost-auth";
 
-const API_KEY = "sb_publishable_1ECYtGs_MCGe4IirZqjgEQ_1Zpdg76P";
+const KOTOST_API_KEY =
+    "sb_publishable_1ECYtGs_MCGe4IirZqjgEQ_1Zpdg76P";
 
-function saveSession(data, username) {
-    if (data.access_token) {
-        localStorage.setItem("kotost_access_token", data.access_token);
+const TOKEN_KEY = "kotost_access_token";
+const REFRESH_KEY = "kotost_refresh_token";
+const USERNAME_KEY = "kotost_username";
+
+document.addEventListener("DOMContentLoaded", () => {
+    updateAccountInterface();
+    setupAuthForms();
+    setupProfilePage();
+});
+
+/* Запросы к Supabase */
+
+async function kotostRequest(action, options = {}) {
+    const token = localStorage.getItem(TOKEN_KEY);
+
+    const headers = {
+        apikey: KOTOST_API_KEY,
+        ...options.headers
+    };
+
+    if (token) {
+        headers.Authorization = `Bearer ${token}`;
     }
 
-    if (data.refresh_token) {
-        localStorage.setItem("kotost_refresh_token", data.refresh_token);
-    }
-
-    const savedUsername = data.user?.username || username;
-
-    if (savedUsername) {
-        localStorage.setItem("kotost_username", savedUsername);
-    }
-}
-
-async function authRequest(action, username, password) {
-    const response = await fetch(AUTH_URL, {
+    const response = await fetch(KOTOST_AUTH_URL, {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            "apikey": API_KEY
-        },
-        body: JSON.stringify({
-            action,
-            username,
-            password
-        })
+        headers,
+        body: options.body
     });
 
-    const data = await response.json();
+    let data;
 
-    if (!response.ok || data.error) {
-        throw new Error(data.error || data.message || "Ошибка авторизации");
+    try {
+        data = await response.json();
+    } catch {
+        throw new Error("Сервер вернул некорректный ответ");
+    }
+
+    if (!response.ok) {
+        throw new Error(data.error || "Ошибка сервера");
     }
 
     return data;
 }
 
-function showMessage(text, success = false) {
-    const message = document.getElementById("message");
+/* Сохранение и удаление авторизации */
 
-    if (!message) return;
-
-    message.textContent = text;
-    message.className = success
-        ? "message success"
-        : "message error";
-}
-
-// Создание кнопки
-function createButton(text, href, className) {
-    const element = document.createElement("a");
-    element.textContent = text;
-    element.href = href;
-    element.className = className;
-
-    return element;
-}
-
-// Обновление интерфейса аккаунта
-function updateAuthUI() {
-    const token = localStorage.getItem("kotost_access_token");
-    const username = localStorage.getItem("kotost_username");
-
-    const loggedIn = Boolean(token && username);
-
-    const headerAuth = document.getElementById("headerAuth");
-    const heroActions = document.getElementById("heroActions");
-    const footerAuth = document.getElementById("footerAuth");
-    const accountInfo = document.getElementById("accountInfo");
-    const welcomeUsername = document.getElementById("welcomeUsername");
-
-    if (headerAuth) {
-        headerAuth.replaceChildren();
-
-        if (loggedIn) {
-            const name = document.createElement("span");
-            name.textContent = username;
-            name.className = "account-name";
-
-            const logout = createButton(
-                "Выйти",
-                "#",
-                "button secondary"
-            );
-
-            logout.addEventListener("click", logoutAccount);
-
-            headerAuth.append(name, logout);
-        } else {
-            headerAuth.append(
-                createButton("Войти", "login.html", "button secondary"),
-                createButton("Регистрация", "register.html", "button primary")
-            );
-        }
+function saveAccount(data) {
+    if (data.access_token) {
+        localStorage.setItem(TOKEN_KEY, data.access_token);
     }
 
-    if (heroActions) {
-        heroActions.hidden = loggedIn;
+    if (data.refresh_token) {
+        localStorage.setItem(REFRESH_KEY, data.refresh_token);
     }
 
-    if (accountInfo) {
-        accountInfo.hidden = !loggedIn;
-    }
-
-    if (welcomeUsername && loggedIn) {
-        welcomeUsername.textContent = username;
-    }
-
-    if (footerAuth) {
-        footerAuth.replaceChildren();
-
-        if (loggedIn) {
-            const logout = createButton("Выйти из аккаунта", "#", "button secondary");
-            logout.addEventListener("click", logoutAccount);
-            footerAuth.append(logout);
-        } else {
-            footerAuth.append(
-                createButton("Войти", "login.html", "button secondary"),
-                createButton("Регистрация", "register.html", "button primary")
-            );
-        }
+    if (data.user && data.user.username) {
+        localStorage.setItem(USERNAME_KEY, data.user.username);
     }
 }
 
-// Выход из аккаунта
-function logoutAccount(event) {
-    event.preventDefault();
-
-    localStorage.removeItem("kotost_access_token");
-    localStorage.removeItem("kotost_refresh_token");
-    localStorage.removeItem("kotost_username");
+function logoutAccount() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_KEY);
+    localStorage.removeItem(USERNAME_KEY);
 
     window.location.href = "index.html";
 }
 
-// ВХОД
-const loginForm = document.getElementById("loginForm");
+/* Кнопки в шапке и подвале */
 
-if (loginForm) {
-    loginForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
+function updateAccountInterface() {
+    const token = localStorage.getItem(TOKEN_KEY);
+    const username = localStorage.getItem(USERNAME_KEY);
 
-        const username = document.getElementById("username").value.trim();
-        const password = document.getElementById("password").value;
+    const containers = [
+        document.getElementById("headerAuth"),
+        document.getElementById("footerAuth")
+    ];
 
-        const button = loginForm.querySelector("button");
-        button.disabled = true;
+    containers.forEach(container => {
+        if (!container) return;
 
-        try {
-            const data = await authRequest("login", username, password);
+        if (token && username) {
+            container.innerHTML = `
+                <div class="auth-buttons">
+                    <a class="account-name" href="profile.html">
+                        ${escapeHTML(username)}
+                    </a>
+                    <button class="button secondary" type="button"
+                        data-logout>
+                        Выйти
+                    </button>
+                </div>
+            `;
+        } else {
+            container.innerHTML = `
+                <div class="auth-buttons">
+                    <a class="button secondary" href="login.html">
+                        Войти
+                    </a>
+                    <a class="button primary" href="register.html">
+                        Регистрация
+                    </a>
+                </div>
+            `;
+        }
+    });
 
-            if (!data.access_token) {
-                throw new Error("Сервер не вернул токен доступа");
-            }
+    document.querySelectorAll("[data-logout]").forEach(button => {
+        button.addEventListener("click", logoutAccount);
+    });
 
-            saveSession(data, username);
+    const usernameElement = document.getElementById("accountUsername");
 
-            showMessage("Вход выполнен!", true);
+    if (usernameElement && token && username) {
+        usernameElement.textContent = username;
+    }
+}
 
-            setTimeout(() => {
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, character => {
+        const replacements = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        };
+
+        return replacements[character];
+    });
+}
+
+/* Вход и регистрация */
+
+function setupAuthForms() {
+    const loginForm = document.getElementById("loginForm");
+    const registerForm = document.getElementById("registerForm");
+
+    if (loginForm) {
+        loginForm.addEventListener("submit", async event => {
+            event.preventDefault();
+
+            const username = document
+                .getElementById("username")
+                ?.value.trim();
+
+            const password = document
+                .getElementById("password")
+                ?.value;
+
+            const message = document.getElementById("authMessage");
+
+            showAuthMessage(message, "Выполняется вход...", "");
+
+            try {
+                const data = await kotostRequest("login", {
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        action: "login",
+                        username,
+                        password
+                    })
+                });
+
+                saveAccount(data);
                 window.location.href = "index.html";
-            }, 700);
+            } catch (error) {
+                showAuthMessage(message, error.message, "error");
+            }
+        });
+    }
 
-        } catch (error) {
-            showMessage(error.message);
-        } finally {
-            button.disabled = false;
-        }
-    });
+    if (registerForm) {
+        registerForm.addEventListener("submit", async event => {
+            event.preventDefault();
+
+            const username = document
+                .getElementById("username")
+                ?.value.trim();
+
+            const password = document
+                .getElementById("password")
+                ?.value;
+
+            const message = document.getElementById("authMessage");
+
+            showAuthMessage(message, "Создаётся аккаунт...", "");
+
+            try {
+                const data = await kotostRequest("register", {
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        action: "register",
+                        username,
+                        password
+                    })
+                });
+
+                saveAccount(data);
+                window.location.href = "index.html";
+            } catch (error) {
+                showAuthMessage(message, error.message, "error");
+            }
+        });
+    }
 }
 
-// РЕГИСТРАЦИЯ
-const registerForm = document.getElementById("registerForm");
+function showAuthMessage(element, message, type) {
+    if (!element) return;
 
-if (registerForm) {
-    registerForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
+    element.textContent = message;
+    element.className = "message";
 
-        const username = document.getElementById("username").value.trim();
-        const password = document.getElementById("password").value;
-        const confirmPassword =
-            document.getElementById("confirmPassword").value;
+    if (type === "success") {
+        element.classList.add("success");
+    }
+}
 
-        const button = registerForm.querySelector("button");
+/* Страница профиля */
 
-        if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
-            showMessage("Логин должен содержать 3–20 латинских букв, цифр или _");
-            return;
+function setupProfilePage() {
+    const avatarElement = document.getElementById("profileAvatar");
+
+    // Если на странице нет аватарки, это не страница профиля.
+    if (!avatarElement) return;
+
+    const usernameElement = document.getElementById("profileUsername");
+    const avatarInput = document.getElementById("avatarInput");
+    const saveButton = document.getElementById("saveAvatarButton");
+    const logoutButton = document.getElementById("logoutButton");
+    const messageElement = document.getElementById("profileMessage");
+
+    const token = localStorage.getItem(TOKEN_KEY);
+
+    if (!token) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    let selectedAvatar = null;
+    let previewUrl = null;
+
+    function showProfileMessage(message, type = "") {
+        if (!messageElement) return;
+
+        messageElement.textContent = message;
+        messageElement.className = "profile-message";
+
+        if (type === "success") {
+            messageElement.classList.add("success");
         }
+    }
 
-        if (password.length < 8 || password.length > 128) {
-            showMessage("Пароль должен содержать от 8 до 128 символов");
-            return;
-        }
-
-        if (password !== confirmPassword) {
-            showMessage("Пароли не совпадают");
-            return;
-        }
-
-        button.disabled = true;
-
+    async function loadProfile() {
         try {
-            const data = await authRequest("register", username, password);
+            const data = await kotostRequest("profile_get", {
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    action: "profile_get"
+                })
+            });
 
-            if (data.access_token) {
-                saveSession(data, username);
-                showMessage("Аккаунт создан!", true);
-
-                setTimeout(() => {
-                    window.location.href = "index.html";
-                }, 700);
+            if (data.profile?.username) {
+                usernameElement.textContent = data.profile.username;
+                localStorage.setItem(USERNAME_KEY, data.profile.username);
             } else {
-                showMessage("Аккаунт создан! Теперь войди.", true);
-
-                setTimeout(() => {
-                    window.location.href = "login.html";
-                }, 1000);
+                usernameElement.textContent =
+                    localStorage.getItem(USERNAME_KEY) || "Неизвестно";
             }
 
-        } catch (error) {
-            showMessage(error.message);
-        } finally {
-            button.disabled = false;
-        }
-    });
-}
+            if (data.profile?.avatar_url) {
+                avatarElement.src = data.profile.avatar_url;
+            }
 
-// Первоначальное обновление интерфейса
-updateAuthUI();
+            updateAccountInterface();
+        } catch (error) {
+            usernameElement.textContent =
+                localStorage.getItem(USERNAME_KEY) || "Неизвестно";
+
+            showProfileMessage(error.message);
+        }
+    }
+
+    if (avatarInput) {
+        avatarInput.addEventListener("change", () => {
+            const file = avatarInput.files?.[0];
+
+            if (!file) return;
+
+            const allowedTypes = [
+                "image/png",
+                "image/jpeg",
+                "image/webp"
+            ];
+
+            if (!allowedTypes.includes(file.type)) {
+                showProfileMessage("Выбери PNG, JPG или WebP.");
+                avatarInput.value = "";
+                return;
+            }
+
+            if (file.size > 5 * 1024 * 1024) {
+                showProfileMessage("Размер изображения не должен превышать 5 МБ.");
+                avatarInput.value = "";
+                return;
+            }
+
+            selectedAvatar = file;
+
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+            }
+
+            previewUrl = URL.createObjectURL(file);
+            avatarElement.src = previewUrl;
+
+            saveButton.disabled = false;
+            showProfileMessage("Предпросмотр готов. Не забудь сохранить.", "success");
+        });
+    }
+
+    if (saveButton) {
+        saveButton.addEventListener("click", async () => {
+            if (!selectedAvatar) return;
+
+            saveButton.disabled = true;
+            showProfileMessage("Сохраняем аватарку...");
+
+            try {
+                const formData = new FormData();
+
+                formData.append("action", "avatar_upload");
+                formData.append("avatar", selectedAvatar);
+
+                const data = await kotostRequest("avatar_upload", {
+                    body: formData
+                });
+
+                if (data.profile?.avatar_url) {
+                    avatarElement.src = data.profile.avatar_url;
+                }
+
+                selectedAvatar = null;
+                avatarInput.value = "";
+
+                if (previewUrl) {
+                    URL.revokeObjectURL(previewUrl);
+                    previewUrl = null;
+                }
+
+                showProfileMessage("Аватарка сохранена!", "success");
+            } catch (error) {
+                showProfileMessage(error.message);
+            } finally {
+                saveButton.disabled = true;
+            }
+        });
+    }
+
+    if (logoutButton) {
+        logoutButton.addEventListener("click", logoutAccount);
+    }
+
+    loadProfile();
+}
