@@ -1,16 +1,21 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Профиль | Kotost Account</title>
+
     <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
 
     <header class="profile-header">
-        <a href="index.html" class="logo">Kotost Account</a>
+        <a href="index.html" class="logo">
+            Kotost Account
+        </a>
+
         <div id="headerAuth"></div>
     </header>
 
@@ -24,6 +29,7 @@
         <section class="profile-card">
 
             <div class="avatar-section">
+
                 <div class="avatar-wrapper">
                     <img
                         id="profileAvatar"
@@ -44,30 +50,45 @@
                 >
 
                 <p class="avatar-hint">
-                    PNG, JPG или WebP
+                    PNG, JPG или WebP. Максимум 5 МБ.
                 </p>
+
             </div>
 
             <div class="profile-info">
+
                 <div class="profile-field">
                     <span>Имя пользователя</span>
-                    <strong id="profileUsername">Загрузка...</strong>
+                    <strong id="profileUsername">
+                        Загрузка...
+                    </strong>
                 </div>
 
                 <div class="profile-field">
                     <span>Сервис аккаунта</span>
                     <strong>Kotost Account</strong>
                 </div>
+
             </div>
 
             <div class="profile-actions">
-                <button id="saveAvatarButton" disabled>
+
+                <button
+                    id="saveAvatarButton"
+                    type="button"
+                    disabled
+                >
                     Сохранить аватарку
                 </button>
 
-                <button id="logoutButton" class="logout-button">
+                <button
+                    id="logoutButton"
+                    class="logout-button"
+                    type="button"
+                >
                     Выйти из аккаунта
                 </button>
+
             </div>
 
             <p id="profileMessage" class="profile-message"></p>
@@ -81,7 +102,6 @@
     </footer>
 
     <script src="js/auth.js"></script>
-    <script src="js/profile.js"></script>
 
 </body>
 </html>
