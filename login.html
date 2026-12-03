@@ -1,0 +1,40 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход — Kotost Account</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="header">
+        <a class="logo" href="index.html">🐾 KOTOST</a>
+        <span class="account-label">ACCOUNT</span>
+    </header>
+
+    <main class="auth-card">
+        <h1>С возвращением!</h1>
+        <p>Войди в свой аккаунт Котость.</p>
+
+        <form id="loginForm">
+            <label>Имя пользователя</label>
+            <input id="username" required autocomplete="username"
+                   placeholder="Твой логин">
+
+            <label>Пароль</label>
+            <input id="password" type="password" required
+                   autocomplete="current-password" placeholder="Твой пароль">
+
+            <button class="button primary" type="submit">Войти</button>
+            <div id="message" class="message"></div>
+        </form>
+
+        <p class="bottom-link">
+            Нет аккаунта? <a href="register.html">Регистрация</a>
+        </p>
+    </main>
+
+    <script src="js/auth.js"></script>
+</body>
+</html>
